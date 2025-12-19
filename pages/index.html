@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tennishalle TC Mering</title>
+
+  <style>
+    :root{
+      --bg:#0f1115;
+      --panel:#141823;
+      --panel2:#101421;
+      --line:rgba(255,255,255,.08);
+      --line2:rgba(255,255,255,.05);
+      --text:#f2f4f8;
+      --muted:rgba(242,244,248,.68);
+
+      --accent:#7ea24b;        /* Courtbooking-Grün */
+      --accent2:#a6c36a;
+      --danger:#e35b5b;
+
+      --rowH: 66px;
+      --radius:16px;
+    }
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+
+    header{
+      position:sticky; top:0; z-index:10;
+      padding:16px;
+      background: linear-gradient(180deg, rgba(20,24,35,.95) 0%, rgba(15,17,21,.95) 100%);
+      border-bottom:1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    .title{ font-weight:900; font-size:18px; letter-spacing:.2px; }
+    .sub{ opacity:.75; font-size:12px; margin-top:2px; }
+
+    .bar{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      margin-top:10px;
+    }
+    .bar > div{ font-size:13px; color:var(--muted); }
+
+    input[type="date"]{
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border:1px solid var(--line);
+      border-radius: 999px;
+      padding:10px 12px;
+      outline:none;
+    }
+
+    .grid{ display:grid; grid-template-columns: 90px 1fr 1fr; }
+
+    .cellH{
+      padding:14px 12px;
+      border-right:1px solid var(--line);
+      font-weight:900;
+      color: rgba(242,244,248,.85);
+      background: rgba(255,255,255,.02);
+    }
+    .cellH:last-child{ border-right:none; }
+
+    .time{
+      padding:12px 12px;
+      border-top:1px solid var(--line2);
+      border-right:1px solid var(--line);
+      color: var(--muted);
+      font-size:13px;
+      background: rgba(255,255,255,.01);
+    }
+
+    .slot{
+      border-top:1px solid var(--line2);
+      padding:10px;
+      height: var(--rowH);
+      box-sizing:border-box;
+      position:relative;
+      overflow:visible;
+      background: rgba(255,255,255,.01);
+    }
+    .slot.r{ border-right:1px solid var(--line); }
+
+    .plus{
+      width:100%;
+      height:100%;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color: rgba(242,244,248,.9);
+      font-size:22px;
+      cursor:pointer;
+      transition: transform .08s ease, border-color .12s ease, background .12s ease;
+    }
+    .plus:hover{
+      border-color: rgba(126,162,75,.55);
+      background: rgba(126,162,75,.10);
+    }
+    .plus:active{ transform: scale(.98); }
+
+    /* Booking Block (spans multiple rows) */
+    .booked{
+  position:absolute;
+  left:10px; right:10px; top:10px;
+
+  /* mehr Kontrast */
+  background: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.05) 100%);
+
+  /* deutlich stärkere Umrahmung */
+  border: 2px solid rgba(166,195,106,.95);  /* helleres Grün + dicker */
+  box-shadow:
+    0 10px 22px rgba(0,0,0,.45),
+    0 0 0 3px rgba(126,162,75,.18);          /* “Glow-Ring” außen */
+
+  border-radius: 18px;
+  padding:10px 12px;
+  font-size:13px;
+  line-height:1.2;
+  z-index:5;
+}
+    .booked .name{ font-weight:900; letter-spacing:.2px; }
+    .booked .timeRange{ opacity:.75; margin-top:4px; color: var(--muted); }
+
+    .booked .del{
+      margin-top:10px;
+      width:100%;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 999px;
+      color: rgba(242,244,248,.9);
+      padding:8px 10px;
+      font-size:12px;
+      cursor:pointer;
+      transition: border-color .12s ease, background .12s ease;
+    }
+    .booked .del:hover{
+      border-color: rgba(227,91,91,.55);
+      background: rgba(227,91,91,.12);
+    }
+
+    footer{
+      padding:16px;
+      border-top:1px solid var(--line);
+      color: var(--muted);
+      font-size:13px;
+      background: rgba(255,255,255,.02);
+    }
+    a{ color: rgba(242,244,248,.95); }
+
+    /* Modal */
+    .backdrop{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.65);
+      display:none;
+      place-items:center;
+      padding:16px;
+      z-index:50;
+    }
+    .modal{
+      width:min(520px, 100%);
+      background: linear-gradient(180deg, rgba(20,24,35,.98) 0%, rgba(16,20,33,.98) 100%);
+      border:1px solid var(--line);
+      border-radius: 20px;
+      padding:16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.55);
+    }
+    .row{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .x{
+      border-radius:999px;
+      padding:8px 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color:#fff;
+      cursor:pointer;
+    }
+    label{ display:block; font-size:13px; color:rgba(242,244,248,.85); margin-top:10px; }
+    .inp{
+      width:100%;
+      margin-top:6px;
+      background: rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.10);
+      color:#fff;
+      border-radius: 14px;
+      padding:12px 12px;
+      outline:none;
+    }
+    .primary{
+      width:100%;
+      margin-top:12px;
+      border-radius: 16px;
+      padding:12px 14px;
+      border:1px solid rgba(126,162,75,.55);
+      background: rgba(126,162,75,.22);
+      color:#fff;
+      font-weight:900;
+      cursor:pointer;
+      transition: background .12s ease, transform .08s ease;
+    }
+    .primary:hover{ background: rgba(126,162,75,.30); }
+    .primary:active{ transform: scale(.99); }
+
+    .err{
+      margin-top:10px;
+      background: rgba(227,91,91,.12);
+      border:1px solid rgba(227,91,91,.35);
+      padding:10px;
+      border-radius: 14px;
+      font-size:13px;
+      display:none;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="title">Tennishalle TC Mering</div>
+    <div class="sub">Platzbuchung</div>
+
+    <div class="bar">
+      <div>Tippe auf <b>+</b> um zu buchen (Start <b>:00/:30</b>, Dauer <b>ganze Stunden</b>)</div>
+      <input id="date" type="date" />
+    </div>
+  </header>
+
+  <div class="grid" id="grid">
+    <div class="cellH">Uhrzeit</div>
+    <div class="cellH">Platz 1</div>
+    <div class="cellH">Platz 2</div>
+  </div>
+
+  <footer>
+    <div style="font-weight:900; color:rgba(242,244,248,.85);">Notfallkontakt</div>
+    <div style="margin-top:6px;">Ralf Reichart · <a href="tel:+491629675051">0162 9675051</a></div>
+  </footer>
+
+  <!-- Modal -->
+  <div class="backdrop" id="backdrop">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row">
+        <div style="font-weight:900;">Buchung</div>
+        <button class="x" onclick="closeModal()">✕</button>
+      </div>
+
+      <div style="margin-top:10px; opacity:.85; font-size:13px;" id="modalInfo"></div>
+
+      <label>Vor- und Nachname
+        <input class="inp" id="name" placeholder="Vorname Nachname" />
+      </label>
+
+      <label>Dauer (Stunden)
+        <select class="inp" id="duration">
+          <option value="1">1h</option>
+          <option value="2">2h</option>
+          <option value="3">3h</option>
+          <option value="4">4h</option>
+          <option value="5">5h</option>
+          <option value="6">6h</option>
+        </select>
+      </label>
+
+      <div class="err" id="err"></div>
+
+      <button class="primary" onclick="createBooking()">Buchen</button>
+    </div>
+  </div>
+
+  <script>
+    const grid = document.getElementById("grid");
+    const dateEl = document.getElementById("date");
+    const backdrop = document.getElementById("backdrop");
+    const modalInfo = document.getElementById("modalInfo");
+    const errBox = document.getElementById("err");
+
+    let state = { bookings: [], picked: null };
+
+    function toYMD(d){
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,"0");
+      const da = String(d.getDate()).padStart(2,"0");
+      return `${y}-${m}-${da}`;
+    }
+
+    function makeTimes(){
+      const out = [];
+      for(let m = 7*60; m <= 23*60+30; m += 30) out.push(m);
+      return out;
+    }
+
+    function fmtTime(mins){
+      const h = String(Math.floor(mins/60)).padStart(2,"0");
+      const m = String(mins%60).padStart(2,"0");
+      return `${h}:${m}`;
+    }
+
+    function slotToISO(dayYMD, mins){
+      const d = new Date(dayYMD + "T00:00:00");
+      d.setMinutes(mins);
+      return d.toISOString();
+    }
+
+    function minutesFromISO(iso){
+      const d = new Date(iso);
+      return d.getHours()*60 + d.getMinutes();
+    }
+
+    function spanSlots(startISO, endISO){
+      const s = new Date(startISO);
+      const e = new Date(endISO);
+      const diffMin = Math.max(0, (e - s) / 60000);
+      return Math.max(1, Math.round(diffMin / 30));
+    }
+
+    function buildCoverageMaps(){
+      const covered = { 1: new Set(), 2: new Set() };
+      const starts  = { 1: new Map(), 2: new Map() };
+
+      state.bookings.forEach(b => {
+        const c = b.court;
+        const startM = minutesFromISO(b.start);
+        const slots = spanSlots(b.start, b.end);
+
+        starts[c].set(startM, b);
+        for(let i=0; i<slots; i++){
+          covered[c].add(startM + i*30);
+        }
+      });
+
+      return { covered, starts };
+    }
+
+    async function loadBookings(){
+      const res = await fetch(`/api/bookings?date=${dateEl.value}`);
+      const data = await res.json();
+      state.bookings = data.bookings || [];
+    }
+
+    function render(){
+      const times = makeTimes();
+      const { covered, starts } = buildCoverageMaps();
+
+      while(grid.children.length > 3) grid.removeChild(grid.lastChild);
+
+      const rowH = 66; // muss zu --rowH passen
+      const pad  = 20; // slot padding oben/unten (10+10)
+
+      times.forEach(mins => {
+        // Zeitspalte
+        const t = document.createElement("div");
+        t.className = "time";
+        t.textContent = fmtTime(mins);
+        grid.appendChild(t);
+
+        [1,2].forEach((court, idx) => {
+          const s = document.createElement("div");
+          s.className = "slot" + (idx===0 ? " r" : "");
+
+          const startBooking = starts[court].get(mins);
+          const isCovered = covered[court].has(mins);
+
+          if(startBooking){
+            const slots = spanSlots(startBooking.start, startBooking.end);
+            const blockHeight = slots * rowH - pad;
+
+            s.innerHTML = `
+              <div class="booked" style="height:${blockHeight}px">
+                <div class="name">${escapeHtml(startBooking.name)}</div>
+                <div class="timeRange">
+                  ${new Date(startBooking.start).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}–${new Date(startBooking.end).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+                </div>
+                <button class="del" data-id="${startBooking.id}">Stornieren</button>
+              </div>
+            `;
+            s.querySelector(".del").onclick = () => deleteBooking(startBooking.id);
+
+          } else if(isCovered) {
+            // Innerhalb einer Buchung (aber nicht Start) -> leer lassen (kein +)
+          } else {
+            const btn = document.createElement("button");
+            btn.className = "plus";
+            btn.textContent = "+";
+            btn.onclick = () => openModal(court, mins);
+            s.appendChild(btn);
+          }
+
+          grid.appendChild(s);
+        });
+      });
+    }
+
+    function openModal(court, mins){
+      state.picked = { court, mins };
+      errBox.style.display = "none";
+      document.getElementById("name").value = "";
+      document.getElementById("duration").value = "1";
+
+      modalInfo.textContent = `Platz ${court} · Start ${fmtTime(mins)} · Datum ${dateEl.value}`;
+      backdrop.style.display = "grid";
+      backdrop.onclick = closeModal;
+    }
+
+    function closeModal(){
+      backdrop.style.display = "none";
+      state.picked = null;
+    }
+
+    async function createBooking(){
+      const name = document.getElementById("name").value.trim();
+      const durationHours = Number(document.getElementById("duration").value);
+
+      const parts = name.split(/\s+/).filter(Boolean);
+      if(parts.length < 2) return showErr("Bitte Vor- und Nachnamen angeben.");
+
+      const startAt = slotToISO(dateEl.value, state.picked.mins);
+
+      const res = await fetch("/api/bookings", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ court: state.picked.court, name, startAt, durationHours })
+      });
+
+      const data = await res.json();
+      if(!res.ok) return showErr(data.error || "Fehler beim Buchen.");
+
+      closeModal();
+      await refresh();
+    }
+
+    async function deleteBooking(id){
+      const pin = prompt("Admin-PIN:");
+      if(!pin) return;
+
+      const res = await fetch("/api/delete", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ id, pin })
+      });
+
+      const data = await res.json();
+      if(!res.ok) alert(data.error || "Fehler beim Löschen");
+      await refresh();
+    }
+
+    function showErr(msg){
+      errBox.textContent = msg;
+      errBox.style.display = "block";
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    async function refresh(){
+      await loadBookings();
+      render();
+    }
+
+    // Init
+    dateEl.value = toYMD(new Date());
+    dateEl.onchange = refresh;
+    refresh();
+  </script>
+</body>
+</html>
